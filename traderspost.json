@@ -1,0 +1,13 @@
+{
+    "name": "traderspost-ruby-server",
+    "description": "The server of a trading app on TradersPost, in Ruby",
+    "server": {
+        "language": "ruby",
+        "folder": ".",
+        "install": ["bundle", "install"],
+        "start": ["bundle", "exec", "bin/app"],
+        "demo": ["bundle", "exec", "bin/app", "--demo"],
+        "test": ["bundle", "exec", "rake", "test"],
+        "nameIn": ["lib/app.rb", "README.md"]
+    }
+}
