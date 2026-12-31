@@ -4,7 +4,11 @@ require_relative 'gate'
 class App
   # Where a sign-in may go back to: the client of this app, in a browser on this computer and on a phone. The last is
   # the `scheme` in its app.json.
-  CLIENT_ADDRESSES = 'http://localhost/ http://127.0.0.1/ com.example.traderspostrubyserver://signed-in'.freeze
+  CLIENT_ADDRESSES = %w[
+    http://localhost/
+    http://127.0.0.1/
+    com.example.traderspostrubyserver://signed-in
+  ].freeze
 
   # Any page may ask, as only the client has a token. There are no cookies.
   ANY_PAGE = { 'access-control-allow-origin' => '*', 'access-control-expose-headers' => '*' }.freeze
@@ -16,7 +20,7 @@ class App
     new(
       api: setting('TRADERSPOST_BASE_URL', api),
       address: setting('ADDRESS', "http://127.0.0.1:#{port}"),
-      client_addresses: setting('CLIENT_ADDRESSES', CLIENT_ADDRESSES).split
+      client_addresses: setting('CLIENT_ADDRESSES', CLIENT_ADDRESSES.join(' ')).split
     )
   end
 
@@ -36,7 +40,12 @@ class App
   private_class_method :setting
 
   def initialize(api:, address:, client_addresses:)
-    @gate = Gate.new(api: api, address: address, name: 'traderspost-ruby-server', client_addresses: client_addresses)
+    @gate = Gate.new(
+      api: api,
+      address: address,
+      name: 'traderspost-ruby-server',
+      client_addresses: client_addresses
+    )
   end
 
   def call(env)
