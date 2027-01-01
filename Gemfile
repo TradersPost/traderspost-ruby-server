@@ -4,7 +4,7 @@ ruby '>= 3.2'
 
 gem 'traderspost', '~> 0.7.0'
 # It is not on RubyGems yet.
-gem 'traderspost-relay', git: 'https://github.com/TradersPost/traderspost-ruby-relay', branch: 'main'
+gem 'traderspost-relay', git: 'https://github.com/TradersPost/traderspost-ruby-relay', tag: 'v0.1.0'
 
 # Only for PostgreSQL, as `pg` needs libpq: bundle config set --local with postgres
 group :postgres, optional: true do

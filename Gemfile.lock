@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/TradersPost/traderspost-ruby-relay
   revision: 38a6c87ff715d709bdee0560ab474b1cd5b02937
-  branch: main
+  tag: v0.1.0
   specs:
     traderspost-relay (0.1.0)
       logger (>= 1.4.1, < 3)
