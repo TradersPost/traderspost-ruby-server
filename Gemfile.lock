@@ -1,9 +1,9 @@
 GIT
   remote: https://github.com/TradersPost/traderspost-ruby-relay
-  revision: 38a6c87ff715d709bdee0560ab474b1cd5b02937
-  tag: v0.1.0
+  revision: 49644ebb049ec366e3a2e57c0b1668b907bec426
+  tag: v0.1.1
   specs:
-    traderspost-relay (0.1.0)
+    traderspost-relay (0.1.1)
       logger (>= 1.4.1, < 3)
       nio4r (~> 2.7)
       puma (>= 7, < 9)
@@ -118,7 +118,7 @@ CHECKSUMS
   rubocop-ast (1.54.0) sha256=11f7cadec54e593e905b1bb78f2b28bdd4b8e13b34cb82fe49c876e3dd5008c1
   ruby-progressbar (1.13.0) sha256=80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33
   traderspost (0.7.0) sha256=0ad7ba580ce4a3c838f3d19dd53116900c34c3f59d0ad740a9ad0e0f8ca1d54b
-  traderspost-relay (0.1.0)
+  traderspost-relay (0.1.1)
   typhoeus (1.8.0) sha256=c196d607908bc3350a191af673c24cf3ce6052c5ab0f6d485e55b3b36a28b421
   unicode-display_width (3.3.0) sha256=4b7aa66a4b11db50f6f7e98411215cd0dd10eaecb665d36eec5bcacb3fa0b613
   unicode-emoji (4.3.0) sha256=11c02fa73290378c066bb0562cd4c87d8e1b706fbbe0059ca12746a4244de8ce
