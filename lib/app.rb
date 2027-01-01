@@ -1,101 +1,65 @@
-require 'rack'
-require_relative 'gate'
+require 'traderspost/relay'
+require_relative 'alerts'
 
+# Your own code. Your server starts here.
 class App
-  # Where a sign-in may go back to: the client of this app, in a browser on this computer and on a phone. The last is
-  # the `scheme` in its app.json.
-  CLIENT_ADDRESSES = %w[
-    http://localhost/
-    http://127.0.0.1/
-    com.example.traderspostrubyserver://signed-in
+  # What the client may call: it can read everything, and open the live data. Anything else is refused, orders too. Add
+  # what your app needs, one line each, such as ['POST', %r{/v1/connection-accounts/[^/]+/orders}].
+  ALLOWED = [
+    ['GET', %r{/v1(/[A-Za-z0-9%][A-Za-z0-9._~:=!%-]*)+}],
+    ['POST', %r{/v1/streaming/sessions}]
   ].freeze
 
-  # Any page may ask, as only the client has a token. There are no cookies.
-  ANY_PAGE = { 'access-control-allow-origin' => '*', 'access-control-expose-headers' => '*' }.freeze
+  # What the client may ask for. Trading with real money is not in it.
+  SCOPES = [
+    TradersPost::Scope::READ_ACCOUNT,
+    TradersPost::Scope::READ_TRADING,
+    TradersPost::Scope::WRITE_TRADING_PAPER,
+    TradersPost::Scope::STREAM_MARKET,
+    TradersPost::Scope::STREAM_TRADING
+  ].freeze
 
-  def self.from_environment
-    # With --demo it talks to the pretend TradersPost server that `npm run demo` of the client starts.
-    api = ARGV.include?('--demo') ? 'http://127.0.0.1:8898' : 'https://api.traderspost.io'
+  def initialize(alerts: Alerts.new)
+    @alerts = alerts
+  end
 
-    new(
-      api: setting('TRADERSPOST_BASE_URL', api),
-      address: setting('ADDRESS', "http://127.0.0.1:#{port}"),
-      client_addresses: setting('CLIENT_ADDRESSES', CLIENT_ADDRESSES.join(' ')).split
+  # @param settings [Settings]
+  # @param store [Postgres, nil] without one sign-ins are in memory, and gone when the server stops
+  def server(settings, store = nil)
+    server = TradersPost::Relay::Server.new(
+      name: 'traderspost-ruby-server', allowed: ALLOWED, scopes: SCOPES, store: store,
+      start: method(:start), happened: method(:happened), before: method(:before), **settings.relay
     )
-  end
+    server.handle('GET /hello') { |request, who| hello(request, who) }
 
-  def self.host
-    setting('HOST', '127.0.0.1')
-  end
-
-  def self.port
-    Integer(setting('PORT', '8000'), 10)
-  end
-
-  def self.setting(name, default)
-    value = ENV.fetch(name, '')
-
-    value.empty? ? default : value
-  end
-  private_class_method :setting
-
-  def initialize(api:, address:, client_addresses:)
-    @gate = Gate.new(
-      api: api,
-      address: address,
-      name: 'traderspost-ruby-server',
-      client_addresses: client_addresses
-    )
-  end
-
-  def call(env)
-    request = Rack::Request.new(env)
-    status, headers, body = request.options? ? may_ask(request) : answer(request)
-
-    [status, headers.merge(ANY_PAGE), body]
+    server
   end
 
   private
 
-  def answer(request)
-    case [request.request_method, request.path_info]
-    when ['GET', '/hello'] then hello(request)
-    else @gate.call(request)
-    end
-  rescue Gate::Refused => e
-    e.answer
-  rescue TradersPost::Error => e
-    failed(e)
-  rescue StandardError => e
-    # Only what and where: the message can have a token in it.
-    warn "#{e.class} at #{e.backtrace&.first}"
-    Gate::Refused.new(500, 'server_error', 'Something went wrong here.').answer
+  # Called when your code begins for a person: when their app opens live data, or with ALWAYS_ON as soon as they signed
+  # in and after each restart. What it subscribes to goes on until they close the app, or with ALWAYS_ON for as long as
+  # they are signed in.
+  def start(who)
+    who.subscribe(:trading)
+    # Prices for a strategy of your own come the same way, from the data of TradersPost or of a broker account:
+    #
+    #     who.subscribe(:market, { channels: ['bars'], symbols: ['AAPL'], timeframe: '1m', sources: ['traderspost'] })
   end
 
-  # A call of your own, made with the SDK for the person who is signed in. Your server starts here.
-  def hello(request)
-    account = @gate.traderspost(request).account.get
-
-    Gate.json({ hello: account.name })
+  # Gets all of it, in order: orders, positions and prices. `who.client` is the SDK for the person. Code that waits uses
+  # `stop.sleep` and ends when that says false: then it must not run for this person here any more.
+  def happened(who, event, _stop)
+    @alerts.happened(who, event)
   end
 
-  # TradersPost refused a call of your own, or did not answer.
-  def failed(error)
-    # The sign-in ended between two calls: the SDK wraps what the gate said.
-    return error.cause.answer if error.cause.is_a?(Gate::Refused)
+  # Called before the client changes something, such as an order. Change its `body`, or refuse it:
+  #
+  #     raise TradersPost::Relay::Refused.new(403, 'not_this_one', 'This app does not trade it.')
+  def before(change); end
 
-    status = error.is_a?(TradersPost::ApiError) && error.status.to_i >= 400 ? error.status : 502
-
-    Gate::Refused.new(status, 'traderspost_failed', 'TradersPost did not do this.').answer
-  end
-
-  def may_ask(request)
-    headers = {
-      'access-control-allow-methods' => 'GET, POST, PUT, PATCH, DELETE',
-      'access-control-allow-headers' => request.get_header('HTTP_ACCESS_CONTROL_REQUEST_HEADERS') || '*',
-      'access-control-max-age' => '600'
-    }
-
-    [204, headers, []]
+  # A call of your own.
+  def hello(_request, who)
+    TradersPost::Relay.json({ hello: who.name })
   end
 end

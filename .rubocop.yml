@@ -9,6 +9,8 @@ Style/Documentation:
   Enabled: false
 Style/FrozenStringLiteralComment:
   Enabled: false
-# The gate is one class in one file, so that it can be read from top to bottom.
 Metrics:
   Enabled: false
+# Their names are those of the store that the relay asks for.
+Naming/PredicateMethod:
+  AllowedMethods: [delete, claim]
