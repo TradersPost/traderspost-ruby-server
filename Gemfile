@@ -2,9 +2,15 @@ source 'https://rubygems.org'
 
 ruby '>= 3.2'
 
-gem 'puma', '~> 8.0'
-gem 'rack', '~> 3.2'
-gem 'traderspost', '~> 0.6.0'
+gem 'traderspost', '~> 0.7.0'
+# It is not on RubyGems yet.
+gem 'traderspost-relay', git: 'https://github.com/TradersPost/traderspost-ruby-relay', tag: 'v0.1.0'
+
+# Only for PostgreSQL, as `pg` needs libpq: bundle config set --local with postgres
+group :postgres, optional: true do
+  gem 'connection_pool', '~> 3.0'
+  gem 'pg', '~> 1.6'
+end
 
 group :development do
   gem 'minitest', '~> 5.25'

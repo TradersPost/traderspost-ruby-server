@@ -8,6 +8,6 @@
         "start": ["bundle", "exec", "bin/app"],
         "demo": ["bundle", "exec", "bin/app", "--demo"],
         "test": ["bundle", "exec", "rake", "test"],
-        "nameIn": ["lib/app.rb", "README.md"]
+        "nameIn": ["lib/app.rb", "lib/settings.rb", "README.md"]
     }
 }

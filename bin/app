@@ -1,15 +1,23 @@
 #!/usr/bin/env ruby
 
-require 'puma'
-require 'puma/server'
+# Starts the server. It goes on until it is told to stop.
+
 require_relative '../lib/app'
+require_relative '../lib/settings'
 
 $stdout.sync = true
-# One process with threads, as who is signed in is kept in memory: a second process would not know them.
-# Puma writes no log: the address of a sign-in has a code in it.
-server = Puma::Server.new(App.from_environment, nil, min_threads: 0, max_threads: 16, environment: 'production',
-                                                     log_writer: Puma::LogWriter.null)
-server.add_tcp_listener(App.host, App.port)
-%w[INT TERM].each { |signal| trap(signal) { server.stop } }
-puts "The server listens on http://#{App.host}:#{App.port}"
-server.run.join
+settings = Settings.new(ENV, demo: ARGV.include?('--demo'))
+if settings.database
+  begin
+    require_relative '../lib/postgres'
+  rescue LoadError
+    abort 'DATABASE_URL needs two gems more: bundle config set --local with postgres && bundle install'
+  end
+  store = Postgres.new(settings.database)
+  store.open
+end
+# It has no access log: an address of a sign-in has a code in it.
+App.new.server(settings, store).listen(settings.host, settings.port) do
+  puts "The server listens on http://#{settings.host}:#{settings.port}"
+end
+store&.close
